@@ -1,0 +1,235 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  DOCTOR
+  NURSE
+  PHARMACIST
+  RECEPTIONIST
+  TECHCNICIAN
+  ADMIN
+}
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  OTHER
+}
+
+enum Status {
+  SCHEDULED
+  COMPLETED
+  CANCELLED 
+  NOSHOW
+}
+
+enum AdmissionsType {
+  EMERGENCY
+  ELECTIVE
+  URGENT
+  NEWBORN
+}
+
+enum Condition {
+  RECOVERED
+  STABLE
+  TRANSFERRED
+  DECEASED
+}
+
+enum LabFlag {
+  NORMAL
+  ABNORMAL
+  CRITICAL
+  PANIC
+}
+
+enum LabStatus {
+  ORDERED
+  COLLECTED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum PrescriptionStatus {
+  COMPLETED
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+
+model User {
+  id String @id @default(uuid()) 
+  email String @unique
+  password String
+  created_at DateTime @default(now())
+  staff Staff?
+}
+
+model Staff {
+  id String @id @default(uuid()) 
+  user_id String @unique
+  first_name String
+  last_name String
+  DOB DateTime @db.Date
+  gender Gender
+  role Role
+  license_number Int @unique
+  department_id String 
+  hire_date DateTime @db.Date
+  isActive Boolean
+  department    Department @relation(fields: [department_id], references: [id])
+  user          User       @relation(fields: [user_id], references: [id])
+  ordered_tests LabResult[] @relation("OrderedTests")
+  performed_tests  LabResult[] @relation("PerformedTests")
+  prescribed_by_staff Prescription[]
+  appointments Appointments[]
+}
+
+
+model Department {
+  id String @id @default(uuid()) 
+  department_name Role @unique
+  department_head String?
+  staff Staff[]
+}
+
+model Patient {
+  id String @id @default(uuid()) 
+  first_name	String
+  last_name	String
+  date_of_birth	DateTime @db.Date
+  gender Gender	
+  blood_type String
+  marital_status MaritalStatus
+  primary_phone String 
+  secondary_phone	String
+  email	String @unique
+  address_line1	String
+  city	String	
+  state	String
+  postal_code	String
+  country	String
+  emergency_contact_name	String
+  emergency_contact_phone	String
+  insurance_provider	String?
+  insurance_policy_number	String?
+  primary_care_physician_id	String
+  primary_care_physician_name	String
+  registration_date	DateTime @db.Date
+  appointments Appointments[]
+  admissions Admissions?
+  labResult LabResult[]
+  prescription Prescription[]
+}
+
+model Appointments {
+  id String @id @default(uuid()) 
+  patient_id	String
+  staff_id	String
+  appointment_date	DateTime @db.Date
+  appointment_time	DateTime @db.Time	
+  end_time	DateTime @db.Time	
+  purpose	String
+  status	Status
+  cancellation_reason String
+  notes	String
+  created_by	String
+  created_at	DateTime @default(now())
+  updated_at	DateTime @updatedAt
+  patient Patient @relation(fields: [patient_id], references: [id])
+  staff Staff @relation(fields: [staff_id], references: [id])
+}
+
+model Admissions {
+  admission_id String @id @default(uuid())
+  patient_id	String @unique
+  admitting_doctor_id	String
+  admission_date	DateTime @db.Date	
+  discharge_date	DateTime @db.Date
+  admission_type	AdmissionsType
+  room_number	Int
+  bed_number	Int	
+  ward_name	String
+  diagnosis_at_admission	String
+  discharge_summary	String	
+  discharge_condition	Condition	
+  attending_nurse_id String
+  is_active	Boolean
+  patient Patient @relation(fields: [patient_id], references: [id])
+}
+
+model Lab {
+  lab_test_id	String @id @default(uuid())
+  test_name	String
+  test_code	String
+  category	String
+  specimen_type	String
+  normal_range	String
+  unit_of_measure	String
+  cost	Int
+  is_active	Boolean
+  labResult LabResult?
+}
+
+model LabResult {
+  result_id	String @id @default(uuid())
+  lab_conducted_test_id	String @unique
+  patient_id	String @unique
+  ordered_by_staff_id	String @unique
+  performed_by_staff_id	String @unique
+  order_date	DateTime @db.Date
+  collection_date	DateTime @db.Date
+  result_date	DateTime @db.Date
+  result_value	Int
+  result_text	String
+  flag	LabFlag
+  reference_range	String
+  comments	String
+  status	LabStatus
+  attachment_url	String 
+  lab Lab? @relation(fields: [lab_conducted_test_id], references: [lab_test_id])
+  patient Patient @relation(fields: [patient_id], references: [id])
+  ordered_by   Staff  @relation("OrderedTests", fields: [ordered_by_staff_id], references: [id])
+  performed_by  Staff  @relation("PerformedTests", fields: [performed_by_staff_id], references: [id])
+}
+
+model Prescription {
+  prescription_id	String @id @default(uuid())
+  patient_id	String
+  prescribed_by_staff_id	String
+  medication_name	String
+  generic_name String	
+  dosage String
+  frequency	String
+  route	String
+  duration_days	Int	
+  quantity	Int
+  refills_allowed	Int	
+  instructions String
+  prescription_date	DateTime @db.Date	
+  start_date	DateTime @db.Date	
+  end_date	DateTime @db.Date	
+  pharmacy_name	String
+  status	PrescriptionStatus
+  filled_by_pharmacy	String
+  patient Patient @relation(fields: [patient_id], references: [id])
+  prescribed_by_staff Staff @relation(fields: [prescribed_by_staff_id], references: [id])
+}
